@@ -27,9 +27,6 @@ enterprise-readiness-skill/
 ├── assets/
 │   ├── workflows/                     # GitHub Actions templates (CodeQL, Scorecard, SLSA)
 │   └── templates/                     # Project templates (CoC, Security Audit, Governance)
-├── Build/
-│   ├── Scripts/check-plugin-version.sh
-│   └── hooks/pre-push
 ├── docs/                              # Architecture and planning docs
 │   ├── ARCHITECTURE.md
 │   ├── SECURITY-ASSURANCE.md          # Security assurance case
@@ -43,7 +40,6 @@ enterprise-readiness-skill/
 Build/test/lint:
 - **Lint**: CI runs `netresearch/skill-repo-skill/.github/workflows/validate.yml`
 - **Tests**: `for t in tests/*.sh; do bash "$t" || exit 1; done; python3 -m unittest discover -s tests -p 'test_*.py'` (CI: `tests.yml`; see README "Development and tests")
-- **Version check**: `bash Build/Scripts/check-plugin-version.sh`
 - **Badge verification**: `bash skills/enterprise-readiness/scripts/verify-badge-criteria.sh`
 - **SPDX headers**: `bash skills/enterprise-readiness/scripts/verify-spdx-headers.sh`
 - **Signed tags**: `bash skills/enterprise-readiness/scripts/verify-signed-tags.sh`
