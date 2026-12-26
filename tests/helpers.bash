@@ -25,6 +25,10 @@ export GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME="Test Author" GIT_AUTHOR_EMAIL="author@example.org"
 export GIT_COMMITTER_NAME="Test Author" GIT_COMMITTER_EMAIL="author@example.org"
 
+# $WORK can lie inside another repository (TMPDIR in a checkout). Git stops
+# there, so a directory below it that is no repository stays none.
+export GIT_CEILING_DIRECTORIES="$WORK"
+
 # check NAME EXPECTED_RC EXPECTED_OUTPUT -- COMMAND...
 # Runs COMMAND, then compares its exit code and requires EXPECTED_OUTPUT as a
 # fixed substring of the combined stdout and stderr. An empty EXPECTED_OUTPUT
