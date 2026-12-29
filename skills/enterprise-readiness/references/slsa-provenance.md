@@ -33,7 +33,7 @@ GitHub ([Artifact attestations](https://docs.github.com/en/actions/concepts/secu
 | Where the artefact is built | Where it is attested | Level |
 |---|---|---|
 | a job in the project's own workflow | the same job (the example below) | **2** |
-| a job in the project's own workflow | a reusable in another repository (e.g. `netresearch/.github`'s `attest-release-files.yml`) | **2** — the signer is isolated, the build is not |
+| a job in the project's own workflow | a reusable in another repository (e.g. `lufox-digital/.github`'s `attest-release-files.yml`) | **2** — the signer is isolated, the build is not |
 | a job in a reusable workflow the project cannot edit | the same reusable | **3** |
 
 Moving only the signing step into a reusable does not raise the level: the project can still change what gets built. For Level 3 the checkout, the build and the attestation all run inside the reusable, and the caller passes no command.
@@ -42,11 +42,11 @@ At Lufox these reusables exist, one per kind of artefact. Use them rather than w
 
 | Artefact | Reusable | Caller trigger |
 |---|---|---|
-| Source archive (applications, anything shipped as its tree) | `netresearch/.github/.github/workflows/release-source-archive.yml` | `push: tags: ['v*']` |
-| Go binaries and images | `netresearch/.github/.github/workflows/release-go-app.yml` | tag push |
-| TYPO3 extensions | `netresearch/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml` | tag push |
+| Source archive (applications, anything shipped as its tree) | `lufox-digital/.github/.github/workflows/release-source-archive.yml` | `push: tags: ['v*']` |
+| Go binaries and images | `lufox-digital/.github/.github/workflows/release-go-app.yml` | tag push |
+| TYPO3 extensions | `lufox-digital/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml` | tag push |
 
-Each builds, generates SPDX and CycloneDX SBOMs, signs with Cosign, attests provenance, and creates the GitHub Release **last**, from the same run. That ordering is what removes two traps: a release created with `GITHUB_TOKEN` fires no `release: published` event, so "attest after publishing" never runs for it; and a release created by hand has to be completed by uploads afterwards, which an immutable release refuses. Check the result with `netresearch/.github`'s `verify-release.yml`, passing the reusable as `signer-workflow` and in `identity-regexp`.
+Each builds, generates SPDX and CycloneDX SBOMs, signs with Cosign, attests provenance, and creates the GitHub Release **last**, from the same run. That ordering is what removes two traps: a release created with `GITHUB_TOKEN` fires no `release: published` event, so "attest after publishing" never runs for it; and a release created by hand has to be completed by uploads afterwards, which an immutable release refuses. Check the result with `lufox-digital/.github`'s `verify-release.yml`, passing the reusable as `signer-workflow` and in `identity-regexp`.
 
 The in-repository example below is the Level 2 pattern. Use it only where no reusable fits, and do not claim Level 3 for it.
 
@@ -122,14 +122,40 @@ so there is no race condition with asset uploads — `release: published` is saf
 Users can verify provenance using the GitHub CLI:
 
 ```bash
-# Verify a downloaded artifact
+# A workflow of owner/repo itself signed the file
 gh attestation verify artifact.tar.gz --repo owner/repo
 
-# Verify with explicit OIDC issuer
+# A shared workflow of another repository signed the file
 gh attestation verify artifact.tar.gz \
   --repo owner/repo \
-  --signer-workflow owner/repo/.github/workflows/provenance.yml
+  --signer-workflow other-owner/other-repo/.github/workflows/release.yml
 ```
+
+`--repo` alone accepts only a signer from the same repository. When a shared workflow builds the release, for example one of the organisation reusables above, that command rejects a genuine file with exit 1. So the documentation of such a project must name the workflow in `--signer-workflow`. Do not replace `--repo` by `--owner`: that accepts a file of any repository of the owner. When the release runs on a tag push, add `--source-ref refs/tags/<tag>`: without it, a genuine file of an older release passes under a newer file name.
+
+To find out which workflow signed a published file, read the certificate of its attestation. This needs no download of the file:
+
+```bash
+REPO=owner/repo
+TAG=v1.2.3
+FILE=artifact.tar.gz
+DIGEST=$(gh release view "$TAG" --repo "$REPO" --json assets --jq ".assets[] | select(.name == \"$FILE\") | .digest")
+CERTS=$(gh api "repos/$REPO/attestations/${DIGEST:?no such release or file, or GitHub has no digest for it}" \
+  --jq '.attestations[].bundle | select(.) | .verificationMaterial | (.certificate // .x509CertificateChain.certificates[0]).rawBytes') || CERTS=
+if [ -n "$CERTS" ]; then
+  while read -r cert; do
+    base64 -d <<<"$cert" | openssl x509 -inform der -noout -ext subjectAltName
+  done <<<"$CERTS"
+else
+  echo "no certificate found"
+fi
+```
+
+The signer is the part of the `URI:` line between `https://github.com/` and `@`. A line with `dotcom.releases.github.com` is the record that GitHub writes for an immutable release; it names no build. `no certificate found` means that the file has no build provenance or that GitHub did not return it.
+
+Compare the signer with the release workflow of the project at that tag: it must be that workflow itself or the one that its `uses:` line calls. Then write it into `--signer-workflow`. Do not copy a signer that you cannot find there, because the check then confirms only what the attestation says about itself. The lookup does not check the signature or the file, so it does not replace `gh attestation verify`.
+
+A release from before a rename of the organisation carries the old name, so `gh` rejects it under the new one. For Lufox (renamed on 2026-12-04), the github-release skill has the commands for this case in `references/ci-workflow-templates.md`.
 
 Attestations are also visible on the repository's attestations page:
 `https://github.com/OWNER/REPO/attestations`
