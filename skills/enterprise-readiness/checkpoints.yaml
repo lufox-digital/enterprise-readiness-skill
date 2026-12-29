@@ -243,7 +243,7 @@ mechanical:
   # === ACTION PINNING ===
   # IMPORTANT: Only THIRD-PARTY actions need SHA-pinning.
   # Org-internal reusable workflows (org/repo/.github/workflows/*.yml@main)
-  # MUST use @main or @tag — SHA-pinning them degrades security by breaking
+  # MUST use @main, never a SHA or a tag — a pin degrades security by breaking
   # centralized update propagation. A pinned org-internal reusable workflow
   # is itself a finding (anti-pattern).
   #
@@ -702,12 +702,12 @@ llm_reviews:
     prompt: |
       Check GitHub Actions pinning in workflow files:
       1. Third-party actions (e.g., actions/checkout, codecov/codecov-action) MUST be pinned to SHA
-      2. Org-internal reusable workflows (uses: org/repo/.github/workflows/*.yml@ref) MUST use @main or @tag — this is CORRECT and REQUIRED, NOT a finding
+      2. Org-internal reusable workflows (uses: org/repo/.github/workflows/*.yml@ref) MUST use @main — this is CORRECT and REQUIRED, NOT a finding
       3. Flag any third-party action using a tag (e.g., @v4) or branch instead of SHA
       4. Do NOT flag org-internal reusable workflows using @main — SHA-pinning them is an ANTI-PATTERN that breaks centralized security update propagation
-      5. If an org-internal reusable workflow IS SHA-pinned, flag THAT as a warning (defeats the purpose of centralized workflow management)
+      5. If an org-internal reusable workflow is pinned to a SHA or a tag, flag THAT as a warning (defeats the purpose of centralized workflow management)
     severity: warning
-    desc: "Verify third-party actions are SHA-pinned. Org-internal reusable workflows MUST use @main or @tag (pinning them is an anti-pattern)."
+    desc: "Verify third-party actions are SHA-pinned. Org-internal reusable workflows MUST use @main (pinning them is an anti-pattern)."
 
   # === SIGNED COMMITS ===
   - id: ER-16
@@ -800,15 +800,15 @@ llm_reviews:
       Review reusable workflow references (pattern: uses: org/repo/.github/workflows/file.yml@ref) in .github/workflows/:
       This checkpoint complements ER-10b (which covers GitHub Actions) by specifically targeting reusable workflow references.
       1. Third-party reusable workflows (external organizations) MUST be SHA-pinned for supply chain security
-      2. Org-internal reusable workflows (same GitHub org) MUST use @main or @tag, NOT SHA-pinned
+      2. Org-internal reusable workflows (same GitHub org) MUST use @main, NOT a SHA or a tag
       3. SHA-pinning org-internal workflows is an anti-pattern — it breaks centralized security update propagation
       4. Flag: third-party workflow using @v tag without SHA (e.g., uses: external/repo/.github/workflows/ci.yml@v2)
-      5. Flag: org-internal workflow using SHA pin (e.g., uses: myorg/workflows/.github/workflows/ci.yml@abc123)
+      5. Flag: org-internal workflow using a SHA or tag pin (e.g., uses: myorg/workflows/.github/workflows/ci.yml@abc123 or @v1)
       6. Correct patterns:
          - Third-party: uses: external/repo/.github/workflows/ci.yml@abc123def456 # v2.1.0
          - Org-internal: uses: myorg/workflows/.github/workflows/ci.yml@main
     severity: warning
-    desc: "Third-party reusable workflows MUST use SHA pins. Org-internal reusable workflows MUST use @main/@tag for centralized security updates"
+    desc: "Third-party reusable workflows MUST use SHA pins. Org-internal reusable workflows MUST use @main for centralized security updates"
 
   # === CI DUPLICATE RUN PREVENTION ===
   - id: ER-30
@@ -830,10 +830,10 @@ llm_reviews:
     prompt: |
       Check reusable workflow references (uses: org/repo/.github/workflows/file.yml@ref):
       1. Third-party reusable workflows (external organizations) MUST be SHA-pinned
-      2. Org-internal reusable workflows MUST use @main or @tag (NOT SHA-pinned)
+      2. Org-internal reusable workflows MUST use @main (NOT a SHA or a tag)
       3. A mechanical regex cannot distinguish org-internal from third-party — use context
       4. Flag: third-party workflow using @v tag without SHA
-      5. Flag: org-internal workflow using SHA pin (anti-pattern)
+      5. Flag: org-internal workflow using a SHA or tag pin (anti-pattern)
     severity: warning
     desc: "Third-party reusable workflows must be pinned to commit SHAs, not tags, for supply chain security"
 

@@ -468,9 +468,9 @@ risk, and the audit checklist are owned by `github-project`. See
 
 ### Exception: Org-Internal Workflows
 
-Org-internal reusable workflows (maintained by the same organization) **should use
-`@main` or `@tag`**, not SHAs. SHA-pinning org-internal workflows is an
-**anti-pattern** because it breaks centralized security update propagation.
+Org-internal reusable workflows (maintained by the same organization) are called at
+**`@main` only**, never at a SHA or a tag. A pin is an **anti-pattern** there because
+it stops a central security fix from reaching the callers.
 
 See `checkpoints.yaml` ER-33 for the enforcement rule.
 
