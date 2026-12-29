@@ -209,6 +209,8 @@ cosign verify-blob \
 gh attestation verify artifact.tar.gz --repo owner/repo
 ```
 
+When a shared workflow of another repository signs the release, add `--signer-workflow <owner>/<repo>/.github/workflows/<file>` with the path of that workflow. Without it, the command rejects a genuine file. See [slsa-provenance.md](slsa-provenance.md#verification) for the way to look up the signer.
+
 ### Verify SLSA Provenance (slsa-github-generator)
 
 ```bash
